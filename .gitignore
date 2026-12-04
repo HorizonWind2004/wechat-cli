@@ -23,3 +23,11 @@
 !/vendor/wxexport/src/wxexport/export/
 !/vendor/wxexport/src/wxexport/export/*.py
 !/docs/memory-example.md
+
+# Explicit local privacy boundaries, even if the allowlist grows.
+/memory/
+/memories/
+/.local/
+/work/
+/config.json
+/all_keys.json

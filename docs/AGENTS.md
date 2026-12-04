@@ -1,5 +1,7 @@
 # wechat-cli 项目规则
 
-- 实现放在 `src/wechat_cli/`，安装入口在 `scripts/`，终端命令在 `pyproject.toml` 声明。
+- 实现放在 `src/wechat_cli/`，安装入口在 `scripts/`，终端命令在 `pyproject.toml` 声明。上游模块原样放在 `vendor/wxexport/`，连同其许可证和署名说明。
+- `.gitignore` 是白名单。新增要跟踪的文件时，同时加入对应的 `!` 规则。
+- README 和 `docs/setup.md` 里的命令、参数和默认值要与代码一致，改动其一时同步另一处。
 - 启动监听和开启自动发送是两个步骤。公开示例不使用真实会话或账号数据。
 - 本机配置、密钥、聊天记录和运行日志不进入 Git。可选的数据源依赖只在监听模式加载。

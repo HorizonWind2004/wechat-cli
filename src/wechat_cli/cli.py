@@ -10,9 +10,7 @@ import tempfile
 from importlib.resources import as_file, files
 from pathlib import Path
 
-from .paths import STATE
-
-PROJECT = Path(os.environ.get("WECHAT_EXPORT_PROJECT", "~/Projects/wechat-export")).expanduser()
+from .paths import PROJECT, STATE
 
 
 def doctor(project):

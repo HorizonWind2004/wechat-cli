@@ -17,12 +17,11 @@ from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 
-from .paths import STATE
+from .paths import PROJECT, STATE
 
 from .reply_probe import Replica, UnstableSnapshot, decode_content, key_for, watch_files
 
 
-PROJECT = Path(os.environ.get("WECHAT_EXPORT_PROJECT", "~/Projects/wechat-export")).expanduser()
 HISTORY_LIMIT = 5000
 RECENT_CONTEXT_LIMIT = 120
 RELATED_CONTEXT_LIMIT = 32
@@ -52,7 +51,6 @@ CODEX_INSTRUCTIONS = (
     "or stray text at the beginning or end; return only a complete, natural message. "
     "If a reply would add nothing, the contact has clearly ended the exchange, or they asked for "
     "no response, return exactly NO_REPLY. Do not use it for an ordinary message that merits a reply. "
-    "For Chinese political topics, say something like 我靠 我可不想封号啊兄弟 and do not elaborate."
 )
 
 

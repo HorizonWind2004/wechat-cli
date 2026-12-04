@@ -362,7 +362,7 @@ def reply_for(text):
     if command in {"ping", "/ping"}:
         return "ping", "pong"
     if command in {"你是谁", "你是谁？", "你是codex吗", "你是 codex 吗", "/whoami"}:
-        return "identity", "我是 xj 的 Codex。"
+        return "identity", "我是这边的聊天助手。"
     if command == "/help":
         return "help", "可以发 /ping 或 /whoami。"
     return "review_text", None
