@@ -50,10 +50,12 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     check = commands.add_parser("doctor", help="Check local prerequisites without reading chat contents")
     check.add_argument("--project", type=Path, default=PROJECT)
-    commands.add_parser("windows", help="List open WeChat windows and desktop coordinates")
+    windows = commands.add_parser("windows", help="List open WeChat windows and desktop coordinates")
+    windows.add_argument("--pid", type=int, help="Select the running WeChat process explicitly")
     commands.add_parser("build-sender", help="Build the macOS sender in local state")
     sending = commands.add_parser("send", help="Send exact text to a calibrated window")
     sending.add_argument("--chat", required=True)
+    sending.add_argument("--foreground-only", action="store_true", help="Do not raise the target window")
     sending.add_argument("--target", nargs=10, required=True,
                          help="PID WINDOW_ID X Y WIDTH HEIGHT COMPOSER_X COMPOSER_Y BUTTON_X BUTTON_Y")
     writing = commands.add_parser("draft", help="Draft from conversation text supplied on stdin")
@@ -66,7 +68,8 @@ def main():
         doctor(options.project)
         return 0
     if options.command == "windows":
-        return subprocess.call(["peekaboo", "window", "list", "--app", "/Applications/WeChat.app"])
+        target = ["--pid", str(options.pid)] if options.pid else ["--app", "/Applications/WeChat.app"]
+        return subprocess.call(["peekaboo", "window", "list", *target])
     if options.command == "build-sender":
         STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
         with as_file(files("wechat_cli").joinpath("sender.swift")) as swift:
@@ -84,7 +87,8 @@ def main():
              "--chat", options.chat, "--sender", str(STATE / "wechat-return-sender"),
              "--peekaboo", shutil.which("peekaboo") or "/opt/homebrew/bin/peekaboo",
              "--pid", target[0], "--window-id", target[1], "--bounds", *target[2:6],
-             "--composer", *target[6:8], "--button", *target[8:10]],
+             "--composer", *target[6:8], "--button", *target[8:10],
+             *(["--foreground-only"] if options.foreground_only else [])],
             input=json.dumps({"chat": options.chat, "draft": context}), text=True,
         ).returncode
     voice = options.voice_file.read_text(encoding="utf-8") if options.voice_file else ""

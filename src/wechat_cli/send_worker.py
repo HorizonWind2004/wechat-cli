@@ -18,11 +18,13 @@ from .paths import STATE
 import re
 import subprocess
 import sys
+import time
 
 
 MAX_RECORD_BYTES = 128 * 1024
 FOCUS_TIMEOUT_SECONDS = 8
 SEND_TIMEOUT_SECONDS = 10
+MIN_DESKTOP_GAP_SECONDS = 2.0
 BOUNDS_KEYS = ("x", "y", "width", "height")
 
 
@@ -94,6 +96,16 @@ def verify_and_focus(args):
         if not valid_configuration(args):
             return False
 
+    if args.foreground_only:
+        return True
+    if args.mouse_focus:
+        result = subprocess.run(
+            [str(args.sender), "--mouse-focus", str(args.pid), str(args.window_id), args.chat,
+             *(str(value) for value in (*args.bounds, *args.composer, *args.button))],
+            capture_output=True, timeout=FOCUS_TIMEOUT_SECONDS, check=False,
+        )
+        return result.returncode == 0 and result.stdout.strip() == b"mouse_focus_verified"
+
     focus = tool_json([
         peekaboo, "window", "focus", "--window-id", str(args.window_id), "--verify",
         "--focus-timeout", "2s", "--focus-retry-count", "0", "--json",
@@ -127,6 +139,12 @@ def send_once(args, draft, *, alternate_composer=False):
 
     if result.returncode == 0 and re.fullmatch(rb"send_click_dispatched_ms=[0-9]+\r?\n?", result.stdout):
         return "click_dispatched", "sender_receipt"
+    if args.foreground_only and result.returncode == 1 and result.stderr.strip() in {
+        b"The intended application is not frontmost.",
+        b"The focused window title does not match the target.",
+        b"The intended focused window could not be verified.",
+    }:
+        return "not_dispatched", "target_not_foreground"
     if result.returncode == 1 and result.stderr.strip() == (
         b"The composer already holds text. No send click was dispatched."
     ):
@@ -164,6 +182,9 @@ def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chat", required=True, help="Exact private conversation window title")
     parser.add_argument("--resume-draft", action="store_true")
+    focus = parser.add_mutually_exclusive_group()
+    focus.add_argument("--foreground-only", action="store_true", help="Never focus or raise a window")
+    focus.add_argument("--mouse-focus", action="store_true", help="Focus by clicking the visible title bar")
     parser.add_argument("--sender", required=True, type=Path, help="Absolute path to the Swift sender binary")
     parser.add_argument("--peekaboo", type=Path, default=Path("/opt/homebrew/bin/peekaboo"))
     parser.add_argument("--pid", required=True, type=int)
@@ -211,17 +232,32 @@ def main():
         return emit(args.chat, "not_dispatched", "invalid_approved_draft_record")
     lock_path = STATE / "desktop-send.lock"
     lock_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with os.fdopen(os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600), "rb") as lock:
+    with os.fdopen(os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600), "r+b") as lock:
         try:
             fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             return emit(args.chat, "not_dispatched", "desktop_send_busy")
         try:
-            if not verify_and_focus(args):
-                return emit(args.chat, "not_dispatched", "window_did_not_match_calibration")
-        except (AttributeError, KeyError, OSError, TypeError, ValueError, subprocess.TimeoutExpired):
-            return emit(args.chat, "not_dispatched", "window_check_failed")
-        return emit(args.chat, *send_once(args, draft))
+            last_finished = float(lock.read(64))
+        except ValueError:
+            last_finished = 0.0
+        elapsed = time.monotonic() - last_finished
+        # An old monotonic timestamp can be ahead of the clock after a reboot.
+        if 0 <= elapsed < MIN_DESKTOP_GAP_SECONDS:
+            time.sleep(MIN_DESKTOP_GAP_SECONDS - elapsed)
+        try:
+            try:
+                if not verify_and_focus(args):
+                    return emit(args.chat, "not_dispatched", "window_did_not_match_calibration")
+            except (AttributeError, KeyError, OSError, TypeError, ValueError, subprocess.TimeoutExpired):
+                return emit(args.chat, "not_dispatched", "window_check_failed")
+            return emit(args.chat, *send_once(args, draft))
+        finally:
+            lock.seek(0)
+            lock.write(str(time.monotonic()).encode("ascii"))
+            lock.truncate()
+            lock.flush()
+
 
 
 if __name__ == "__main__":

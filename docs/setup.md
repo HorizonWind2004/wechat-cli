@@ -29,6 +29,7 @@ printf '%s' '这是一条已核对的消息' |
 ```sh
 peekaboo window list --app /Applications/WeChat.app --json
 # 如果有两个微信副本，先查进程，再按选中的 PID 列窗口
+# 也可用 .venv/bin/wechat-cli windows --pid PID
 pgrep -x WeChat
 peekaboo window list --pid PID --json
 ```
@@ -93,6 +94,8 @@ CLI=.venv/bin/wechat-cli
 | `--seconds N` | 默认监听 300 秒，填 `0` 持续运行，按 Ctrl+C 停止 |
 | `--auto-send` | 后接上述十个数字；省略时只在终端输出草稿 |
 | `--after-sent-id ID` | 仅自动发送可用。填同会话 `message_0.db` 内一条已确认的己方发出记录的本地 ID。会处理接续点之后的来信；普通启动从启动后的消息开始 |
+| `--mouse-focus` | 用鼠标点击可见的目标标题栏切换会话，核对标题后发送；不能与 `--foreground-only` 同用 |
+| `--foreground-only` | 仅当目标聊天已在前台时发送，不主动切窗口。也可用于 `send` |
 | `--sender FILE` | 覆盖 Swift 发送器路径。默认是状态目录下的 `wechat-return-sender` |
 | `--scratch DIR` | 覆盖临时数据库和事件日志目录；桌面锁仍由 `WECHAT_CLI_STATE` 决定 |
 
@@ -137,3 +140,5 @@ MEMORY="$HOME/Library/Application Support/wechat-cli/memory/小林.md"
 ```
 
 第一次启用时不加 `--after-sent-id`，只回复新来信。再次接入另一人时换会话名、记忆文件和窗口参数。各进程共享同一个 `WECHAT_CLI_STATE`，发送时才会共用桌面锁。
+
+同一个状态目录内，所有单条发送和自动回复共用全局间隔。一次发送尝试结束后至少等 2 秒，才开始下一次窗口或发送操作。

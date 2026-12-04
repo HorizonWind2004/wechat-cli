@@ -411,6 +411,35 @@ func pressReturn(to target: Target, using input: Input) throws {
     try input.key(kVK_Return)
 }
 
+// Activate a visible title bar via an ordinary mouse click.
+func focusByMouse(_ target: Target) throws {
+    if (try? target.verify()) != nil { return }
+    guard CGPreflightPostEventAccess() else {
+        throw SendFailure("Event-posting permission is required.")
+    }
+    let point = CGPoint(x: target.bounds.midX, y: target.bounds.minY + 22)
+    let rows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID)
+        as? [[String: Any]] ?? []
+    let top = rows.first { row in
+        guard (row[kCGWindowLayer as String] as? Int ?? -1) >= 0,
+              (row[kCGWindowAlpha as String] as? Double ?? 1) > 0,
+              let raw = row[kCGWindowBounds as String] as? [String: Any],
+              let bounds = CGRect(dictionaryRepresentation: raw as CFDictionary) else { return false }
+        return bounds.contains(point)
+    }
+    guard top?[kCGWindowNumber as String] as? CGWindowID == target.windowID,
+          top?[kCGWindowOwnerPID as String] as? pid_t == target.pid else {
+        throw SendFailure("Target title bar is covered.")
+    }
+    try Input().click(point)
+    let deadline = ProcessInfo.processInfo.systemUptime + 0.75
+    repeat {
+        if (try? target.verify()) != nil { return }
+        Thread.sleep(forTimeInterval: 0.05)
+    } while ProcessInfo.processInfo.systemUptime < deadline
+    try target.verify()
+}
+
 // MARK: - CLI
 do {
     let args = CommandLine.arguments
@@ -427,7 +456,10 @@ do {
                         composer: CGPoint(x: numbers[4], y: numbers[5]),
                         button: CGPoint(x: numbers[6], y: numbers[7]))
     let started = ProcessInfo.processInfo.systemUptime
-    if args[1] == "--check", args.count == 13 {
+    if args[1] == "--mouse-focus", args.count == 13 {
+        try focusByMouse(target)
+        print("mouse_focus_verified")
+    } else if args[1] == "--check", args.count == 13 {
         try target.verify(active: false)
         print("target_verified_without_input")
     } else if ["--read-draft", "--inspect-composer"].contains(args[1]), args.count == 13 {

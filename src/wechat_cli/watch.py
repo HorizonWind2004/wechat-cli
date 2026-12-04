@@ -246,6 +246,10 @@ def dispatch(args, reply, *, resume=False):
     ]
     if resume:
         command.append("--resume-draft")
+    if args.foreground_only:
+        command.append("--foreground-only")
+    if args.mouse_focus:
+        command.append("--mouse-focus")
     result = subprocess.run(command, text=True, capture_output=True, timeout=25,
                             input=json.dumps({"chat": args.chat, "draft": reply}))
     receipt = json.loads(result.stdout)
@@ -539,6 +543,9 @@ def main():
     parser.add_argument("--inventory", action="store_true", help="Load history and report counts only")
     parser.add_argument("--auto-send", nargs=10,
                         help="Verified PID, window ID, bounds, composer and send button coordinates")
+    focus = parser.add_mutually_exclusive_group()
+    focus.add_argument("--foreground-only", action="store_true", help="Only send when the target is already frontmost")
+    focus.add_argument("--mouse-focus", action="store_true", help="Focus by clicking the visible title bar")
     parser.add_argument("--sender", type=Path, default=STATE / "wechat-return-sender")
     parser.add_argument("--after-sent-id", type=int, help="Include unanswered replies after this message_0 local ID")
     args = parser.parse_args()
