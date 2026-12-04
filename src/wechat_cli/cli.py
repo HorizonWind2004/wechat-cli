@@ -1,7 +1,6 @@
 """Installed CLI entry point. Local database support loads only for watch."""
 
 import argparse
-import importlib.util
 import json
 import os
 import shutil
@@ -19,7 +18,7 @@ PROJECT = Path(os.environ.get("WECHAT_EXPORT_PROJECT", "~/Projects/wechat-export
 def doctor(project):
     for executable in ("codex", "peekaboo", "xcrun"):
         print(f"{executable}: {shutil.which(executable) or 'missing'}")
-    print(f"wxexport: {'installed' if importlib.util.find_spec('wxexport') else 'missing'}")
+    print("wxexport reader and exporter: bundled")
     try:
         config = json.loads((project / "config.json").read_text(encoding="utf-8"))
         database = Path(config["db_dir"]).expanduser()
@@ -33,24 +32,21 @@ def doctor(project):
 
 def main():
     args = sys.argv[1:]
-    if args[:1] == ["watch"]:
-        if "--help" not in args[1:] and "-h" not in args[1:]:
-            sys.argv = ["wechat-cli watch", *args[1:]]
-            try:
-                from .watch import main as watch
-            except ModuleNotFoundError as error:
-                raise SystemExit(
-                    f"Missing optional watch dependency: {error.name}. "
-                    "Install wechat-cli in your existing wxexport environment."
-                ) from error
-            return watch()
-        if importlib.util.find_spec("wxexport"):
-            sys.argv = ["wechat-cli watch", *args[1:]]
-            from .watch import main as watch
-            return watch()
-        print("wechat-cli watch --chat TITLE [--group] [--inventory] [--seconds N]")
-        print("Install in a configured wxexport environment for the full watch options.")
-        return 0
+    modules = {
+        "watch": "wechat_cli.watch",
+        "decrypt": "wechat_cli._wxexport.decrypt",
+        "export": "wechat_cli._wxexport.export.chats",
+    }
+    if args and args[0] in modules:
+        if args[0] in {"decrypt", "export"} and not ({"-h", "--help"} & set(args[1:])):
+            config = Path(os.environ.get("WXEXPORT_CONFIG", str(PROJECT / "config.json"))).expanduser()
+            if not config.is_file():
+                raise SystemExit("Set WXEXPORT_CONFIG to your existing local config.json.")
+            return subprocess.call(
+                [sys.executable, "-m", modules[args[0]], *args[1:]],
+                env={**os.environ, "WXEXPORT_CONFIG": str(config.resolve())},
+            )
+        return subprocess.call([sys.executable, "-m", modules[args[0]], *args[1:]])
 
     parser = argparse.ArgumentParser(prog="wechat-cli", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -64,7 +60,9 @@ def main():
                          help="PID WINDOW_ID X Y WIDTH HEIGHT COMPOSER_X COMPOSER_Y BUTTON_X BUTTON_Y")
     writing = commands.add_parser("draft", help="Draft from conversation text supplied on stdin")
     writing.add_argument("--voice-file", type=Path)
-    commands.add_parser("watch", help="Monitor a conversation using an existing wxexport setup")
+    commands.add_parser("watch", help="Monitor a conversation using an existing local database")
+    commands.add_parser("decrypt", help="Decrypt a local database with an existing key")
+    commands.add_parser("export", help="Export a chat from a decrypted local database")
     options = parser.parse_args(args)
     if options.command == "doctor":
         doctor(options.project)

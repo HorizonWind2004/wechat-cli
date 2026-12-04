@@ -21,10 +21,10 @@ from pathlib import Path
 
 from Crypto.Cipher import AES
 from Crypto.Util.strxor import strxor
-from wxexport.decrypt import _wal_cksum
-from wxexport.keys.utils import get_key_info
-from wxexport.msgparse import decode_content
-from wxexport.sqlcipher import (
+from ._wxexport.decrypt import _wal_cksum
+from ._wxexport.keys.utils import get_key_info
+from ._wxexport.msgparse import decode_content
+from ._wxexport.sqlcipher import (
     HMAC_SZ, IV_SZ, PAGE_SZ, RESERVE_SZ, SALT_SZ,
     compute_page_hmac, decrypt_page, derive_mac_key, page1_hmac_ok,
 )

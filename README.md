@@ -30,6 +30,8 @@ printf '%s\n' '朋友：下周末有空吃饭吗' | .venv/bin/wechat-cli draft
 | 列微信窗口 | `windows` | 否 |
 | 编译 macOS 发送器 | `build-sender` | 否 |
 | 向已校准的窗口发一条指定文字 | `send` | 否 |
+| 导出已解密的聊天记录 | `export` | 需要已解密的数据，不再读取密钥 |
+| 解密本地数据库 | `decrypt` | 是 |
 | 读取聊天历史、监听新消息、自动回复 | `watch` | 是 |
 
 ### 自动回复怎么跑
@@ -48,3 +50,7 @@ flowchart LR
 调用 Codex 起草时，选中的上下文、回顾及语气样本会提供给 Codex。数据库、密钥、个人会话配置和日志单独放在本地，不纳入仓库。
 
 [完整配置和命令示例](docs/setup.md)
+
+## Credits
+
+本项目随安装包提供 [fangtimmy/wechat4-db-decrypt](https://github.com/fangtimmy/wechat4-db-decrypt) 的 wxexport 读取、解密和导出模块。感谢 Timmy 与上游贡献者。[固定版本、集成修改和许可证](vendor/wxexport/README.md)。

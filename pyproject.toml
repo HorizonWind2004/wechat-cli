@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,12 +7,18 @@ name = "wechat-cli"
 version = "0.1.0"
 description = "Local macOS WeChat drafting and conversation tools"
 requires-python = ">=3.10"
+dependencies = ["pycryptodome>=3.20", "zstandard>=0.22"]
 
 [project.scripts]
 wechat-cli = "wechat_cli.cli:main"
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.setuptools]
+packages = ["wechat_cli", "wechat_cli._wxexport", "wechat_cli._wxexport.keys", "wechat_cli._wxexport.export"]
+license-files = ["vendor/wxexport/LICENSE"]
+
+[tool.setuptools.package-dir]
+wechat_cli = "src/wechat_cli"
+"wechat_cli._wxexport" = "vendor/wxexport/src/wxexport"
 
 [tool.setuptools.package-data]
 wechat_cli = ["sender.swift"]

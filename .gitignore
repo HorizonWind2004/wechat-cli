@@ -11,3 +11,14 @@
 !/src/wechat_cli/
 !/src/wechat_cli/*.py
 !/src/wechat_cli/sender.swift
+!/vendor/
+!/vendor/wxexport/
+!/vendor/wxexport/LICENSE
+!/vendor/wxexport/README.md
+!/vendor/wxexport/src/
+!/vendor/wxexport/src/wxexport/
+!/vendor/wxexport/src/wxexport/*.py
+!/vendor/wxexport/src/wxexport/keys/
+!/vendor/wxexport/src/wxexport/keys/*.py
+!/vendor/wxexport/src/wxexport/export/
+!/vendor/wxexport/src/wxexport/export/*.py
