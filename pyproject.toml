@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wechat-cli"
+version = "0.1.0"
+description = "Local macOS WeChat drafting and conversation tools"
+requires-python = ">=3.10"
+
+[project.scripts]
+wechat-cli = "wechat_cli.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+wechat_cli = ["sender.swift"]

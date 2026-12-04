@@ -7,6 +7,7 @@ import os
 import random
 import re
 import signal
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -16,10 +17,11 @@ from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 
-from wechat_reply_probe import Replica, UnstableSnapshot, decode_content, key_for, watch_files
+from .paths import STATE
+
+from .reply_probe import Replica, UnstableSnapshot, decode_content, key_for, watch_files
 
 
-HERE = Path(__file__).resolve().parent
 PROJECT = Path(os.environ.get("WECHAT_EXPORT_PROJECT", "~/Projects/wechat-export")).expanduser()
 HISTORY_LIMIT = 5000
 RECENT_CONTEXT_LIMIT = 120
@@ -237,8 +239,9 @@ def emit(**fields):
 
 def dispatch(args, reply, *, resume=False):
     command = [
-        sys.executable, str(HERE / "wechat_send_worker.py"), "--chat", args.chat,
+        sys.executable, "-m", "wechat_cli.send_worker", "--chat", args.chat,
         "--sender", str(args.sender.resolve()),
+        "--peekaboo", shutil.which("peekaboo") or "/opt/homebrew/bin/peekaboo",
         "--pid", args.auto_send[0], "--window-id", args.auto_send[1],
         "--bounds", *args.auto_send[2:6], "--composer", *args.auto_send[6:8],
         "--button", *args.auto_send[8:10],
@@ -533,12 +536,12 @@ def main():
     parser.add_argument("--voice-file", type=Path, help="Local style guide and conversation rules")
     parser.add_argument("--group", action="store_true", help="Require an exact group chat title")
     parser.add_argument("--project", type=Path, default=PROJECT)
-    parser.add_argument("--scratch", type=Path, default=HERE.parent / "work")
+    parser.add_argument("--scratch", type=Path, default=STATE)
     parser.add_argument("--seconds", type=int, default=300)
     parser.add_argument("--inventory", action="store_true", help="Load history and report counts only")
     parser.add_argument("--auto-send", nargs=10,
                         help="Verified PID, window ID, bounds, composer and send button coordinates")
-    parser.add_argument("--sender", type=Path, default=HERE.parent / "work/wechat-return-sender")
+    parser.add_argument("--sender", type=Path, default=STATE / "wechat-return-sender")
     parser.add_argument("--after-sent-id", type=int, help="Include unanswered replies after this message_0 local ID")
     args = parser.parse_args()
     if args.seconds < 0:

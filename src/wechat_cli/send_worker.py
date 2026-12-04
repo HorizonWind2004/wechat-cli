@@ -13,6 +13,8 @@ import json
 import math
 import os
 from pathlib import Path
+
+from .paths import STATE
 import re
 import subprocess
 import sys
@@ -207,8 +209,8 @@ def main():
         draft = read_approved_draft(args.chat)
     except (OSError, ValueError):
         return emit(args.chat, "not_dispatched", "invalid_approved_draft_record")
-    lock_path = Path(__file__).resolve().parent.parent / "work" / "wechat-desktop-send.lock"
-    lock_path.parent.mkdir(mode=0o700, exist_ok=True)
+    lock_path = STATE / "desktop-send.lock"
+    lock_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     with os.fdopen(os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600), "rb") as lock:
         try:
             fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)

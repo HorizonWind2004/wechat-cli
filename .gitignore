@@ -1,9 +1,13 @@
-# Keep private runtime state out of Git. Add shareable sources explicitly.
 *
 !/.gitignore
 !/README.md
-!/outputs/
-!/outputs/wechat_draft_harness.py
-!/outputs/wechat_reply_probe.py
-!/outputs/wechat_send_worker.py
-!/outputs/wechat_fixed_sender.swift
+!/pyproject.toml
+!/docs/
+!/docs/AGENTS.md
+!/docs/setup.md
+!/scripts/
+!/scripts/install
+!/src/
+!/src/wechat_cli/
+!/src/wechat_cli/*.py
+!/src/wechat_cli/sender.swift
