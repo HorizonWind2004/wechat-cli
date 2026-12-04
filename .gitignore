@@ -22,3 +22,4 @@
 !/vendor/wxexport/src/wxexport/keys/*.py
 !/vendor/wxexport/src/wxexport/export/
 !/vendor/wxexport/src/wxexport/export/*.py
+!/docs/memory-example.md

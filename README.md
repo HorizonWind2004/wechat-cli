@@ -49,7 +49,7 @@ flowchart LR
 
 调用 Codex 起草时，选中的上下文、回顾及语气样本会提供给 Codex。数据库、密钥、个人会话配置和日志单独放在本地，不纳入仓库。
 
-[完整配置和命令示例](docs/setup.md)
+[完整配置和命令示例](docs/setup.md) · [联系人记忆模板](docs/memory-example.md)
 
 ## Credits
 

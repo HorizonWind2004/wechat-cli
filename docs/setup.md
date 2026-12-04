@@ -56,3 +56,14 @@ export WXEXPORT_CONFIG="/absolute/path/to/local/config.json"
 ```
 
 配置、密钥和明文输出均留在本地。上游的来源、固定版本和授权见 [wxexport 署名与许可证](../vendor/wxexport/README.md)。
+
+## 给每个会话留一份记忆
+
+以 [虚构示例](memory-example.md) 为起点，在私人目录里给每个会话各存一份 Markdown。启动时核对聊天窗口标题与记忆文件对应：
+
+```sh
+.venv/bin/wechat-cli watch --chat '小林' --seconds 0 \
+  --memory-file "$HOME/Library/Application Support/wechat-cli/memory/小林.md"
+```
+
+另一个联系人使用自己的文件和监听进程。群聊只用该群的共同记忆。适合写进回顾的是共同经历、近期话题和明确的会话边界；语气和长期回复规则也可另用 `--voice-file`。回顾会提供给 Codex 起草，所以只保留愿意用于该会话的内容。真实回顾和路径配置留在本地。
