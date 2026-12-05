@@ -258,9 +258,13 @@ def dispatch(args, reply, *, resume=False):
     return receipt["status"], receipt["reason"]
 
 
+def same_reply(left, right):
+    return left.replace("[Doge]", "[旺柴]") == right.replace("[Doge]", "[旺柴]")
+
+
 def confirmed_reply(records, reply):
     # A locally inserted message can acquire its server ID in a later WAL transaction.
-    matches = [row for row in records if row.role == "ji" and row.text == reply and row.server_id]
+    matches = [row for row in records if row.role == "ji" and same_reply(row.text, reply) and row.server_id]
     return min(matches, key=message_order) if matches else None
 
 
@@ -400,7 +404,7 @@ def run(args, cache):
                 if row.identity not in history),
                bot_id=sent.identity if sent else None)
         safe_to_resume = stable and not any(
-            row.role == "ji" and row.text == reply for row in records
+            row.role == "ji" and same_reply(row.text, reply) for row in records
         )
         return sent, safe_to_resume
 

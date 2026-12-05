@@ -323,6 +323,14 @@ func inspectComposer(_ target: Target) throws -> String {
     })
 }
 
+// WeChat can localize its own Doge sticker token when pasting or copying.
+func sameDraft(_ left: String, _ right: String) -> Bool {
+    let canonical: (String) -> String = {
+        $0.replacingOccurrences(of: "[Doge]", with: "[旺柴]")
+    }
+    return canonical(left) == canonical(right)
+}
+
 func dispatch(_ message: String, to target: Target) throws {
     guard !message.isEmpty, AXIsProcessTrusted(), CGPreflightPostEventAccess() else {
         throw SendFailure("Text and macOS Accessibility and event-posting permissions are required.")
@@ -354,7 +362,7 @@ func dispatch(_ message: String, to target: Target) throws {
     if let copied = waitForCopy(board, after: original, seconds: 0.12) {
         if board.changeCount == copied { ownedCount = copied }
         #if WECHAT_RETURN_SEND
-        if board.changeCount == copied, board.string(forType: .string) == message {
+        if board.changeCount == copied, board.string(forType: .string).map({ sameDraft($0, message) }) == true {
             try restore()
             try pressReturn(to: target, using: input)
             return
@@ -389,7 +397,7 @@ func dispatch(_ message: String, to target: Target) throws {
         throw SendFailure("The clipboard changed during read-back. No send click was dispatched.")
     }
     ownedCount = copied
-    guard board.string(forType: .string) == message else {
+    guard board.string(forType: .string).map({ sameDraft($0, message) }) == true else {
         throw SendFailure("The read-back does not match the exact draft. No send click was dispatched.")
     }
     try restore()
@@ -427,11 +435,32 @@ func focusByMouse(_ target: Target) throws {
               let bounds = CGRect(dictionaryRepresentation: raw as CFDictionary) else { return false }
         return bounds.contains(point)
     }
-    guard top?[kCGWindowNumber as String] as? CGWindowID == target.windowID,
-          top?[kCGWindowOwnerPID as String] as? pid_t == target.pid else {
-        throw SendFailure("Target title bar is covered.")
+    let clickPoint: CGPoint
+    if top?[kCGWindowNumber as String] as? CGWindowID == target.windowID,
+       top?[kCGWindowOwnerPID as String] as? pid_t == target.pid {
+        clickPoint = point
+    } else {
+        let system = AXUIElementCreateSystemWide()
+        let candidates = [12.0, 20.0, 32.0, 44.0].map {
+            CGPoint(x: target.bounds.maxX - $0, y: target.bounds.minY + 8)
+        }
+        guard let visibleEdge = candidates.first(where: { candidate in
+            var hit: AXUIElement?
+            guard AXUIElementCopyElementAtPosition(
+                system, Float(candidate.x), Float(candidate.y), &hit
+            ) == .success, let hit else { return false }
+            var pid: pid_t = 0
+            var role: CFTypeRef?
+            var title: CFTypeRef?
+            return AXUIElementGetPid(hit, &pid) == .success && pid == target.pid
+                && AXUIElementCopyAttributeValue(hit, kAXRoleAttribute as CFString, &role) == .success
+                && role as? String == kAXWindowRole
+                && AXUIElementCopyAttributeValue(hit, kAXTitleAttribute as CFString, &title) == .success
+                && title as? String == target.title
+        }) else { throw SendFailure("Target title bar is covered.") }
+        clickPoint = visibleEdge
     }
-    try Input().click(point)
+    try Input().click(clickPoint)
     let deadline = ProcessInfo.processInfo.systemUptime + 0.75
     repeat {
         if (try? target.verify()) != nil { return }
@@ -472,7 +501,7 @@ do {
                 // The caller reconciled this attempt against a stable message snapshot.
                 // dispatch checks the composer again before inserting anything.
                 try dispatch(args[13], to: target)
-            } else if existing == args[13] {
+            } else if sameDraft(existing, args[13]) {
                 try pressReturn(to: target, using: Input())
             } else {
                 throw SendFailure("The original draft is no longer in the composer.")
